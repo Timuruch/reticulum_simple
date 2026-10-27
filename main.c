@@ -1,5 +1,11 @@
 #include <stdio.h>
 #include "reticulum.h"
+#include <string.h>
+
+const char* nickname = "ddsoxe";
+
+#define KEYS
+#define MORE_INFO
 
 int main() {
 	if (init_lc()) {
@@ -14,33 +20,38 @@ int main() {
 		return -1;
 	}
 
-
+#ifdef KEYS
 	printf("X25519 pub.:  ");
-	for (int x = 0;x < 16;x++)
+	for (int x = 0;x < 32;x++)
 		printf("%02x", i.keys.x_pk.pk[x]);
 
 	printf("\nEd25519 pub.: ");
-	for (int x = 0;x < 16;x++)
+	for (int x = 0;x < 32;x++)
 		printf("%02x", i.keys.ed_pk.pk[x]);
-
+#endif
 	if (gen_identity(&i)) {
 		perror("Failed to generate identity.");
 		return -1;
 	}
 
+	printf("\nFull SHA-256: ");
+	for (int x = 0;x < 32;x++)
+		printf("%02x", i.full_sha[x]);
 
 	printf("\nIdentity: ");
 	for (int x = 0;x < 16;x++)
 		printf("%02x", i.identity[x]);
 
-
+#ifdef KEYS
 	printf("\nPUBKEY:  ");
-	for (int x = 0;x < 32;x++)
+	for (int x = 0;x < 64;x++)
 		printf("%02x", i.pubkey[x]);
+#endif
 
 	struct destination ddsoxe_dest;
-	ddsoxe_dest.name = malloc(1);
-	memcpy(ddsoxe_dest.name, "ddsoxe", 6);
+	ddsoxe_dest.name = malloc(strlen(nickname));
+	memcpy(ddsoxe_dest.name, nickname, strlen(nickname));
+	ddsoxe_dest.n_len = strlen(nickname);
 	ddsoxe_dest.ident = &i;
 	
 	gen_destination(&ddsoxe_dest);
@@ -50,6 +61,19 @@ int main() {
 		printf("%02x", ddsoxe_dest.destination_hash[x]);
 
 	printf("\n");
+
+	struct message msg;
+
+	gen_announce(&ddsoxe_dest, &msg);
+
+#ifdef MORE_INFO
+ 	for (int x = 0;x < msg.length;x++)
+		printf("%02x",msg.data[x]);	
+
+	printf("\n");
+#endif
+
+	
 
 	exit_lc();
 	return 0;

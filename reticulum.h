@@ -1,5 +1,7 @@
 #include <leancrypto.h>
 #include <stdint.h>
+#include <sys/random.h>
+#include <time.h>
 
 struct keypair {
 	struct lc_x25519_sk x_sk; //Encryption
@@ -21,9 +23,21 @@ struct destination {
 	struct identity *ident;
 
 	char *name; //name used to hash
+	size_t n_len; //len of the name
+		      
 	uint8_t name_sha[LC_SHA256_SIZE_DIGEST]; //hash of the name 
 	uint8_t full_sha[LC_SHA256_SIZE_DIGEST]; //hash of name || ident
 	uint8_t destination_hash[16]; //truncated full_sha of name || ident
+};
+
+struct message {
+	//used as a template for packet creation...
+	uint8_t *data;
+	uint16_t length;
+
+	int flags; //just use packet type of reticulum network stack 
+	
+	
 };
 
 int init_lc();
@@ -35,3 +49,9 @@ int gen_xed_keypair(struct keypair *kp); //to generate a keypair
 int gen_identity(struct identity *ident); //to generate an identity
 
 int gen_destination(struct destination *dest);
+
+//experimental
+
+int gen_announce(struct destination *dest, struct message *msg);
+
+int gen_packet(struct destination *dest, struct message *msg);

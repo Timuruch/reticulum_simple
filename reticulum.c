@@ -15,11 +15,11 @@ int gen_xed_keypair(struct keypair *kp) {
 	return 0;
 }
 
-int get_hash(uint8_t hash[32], void* in) {
+int get_hash(uint8_t hash[32], void* in, size_t len) {
 	LC_SHA256_CTX_ON_STACK(ctx);
 	if (lc_hash_init(ctx)) return -1;
 
-	lc_hash_update(ctx, in, sizeof(in));
+	lc_hash_update(ctx, in, len);
 	lc_hash_final(ctx, hash);
 
 	return 0;
@@ -29,7 +29,7 @@ int gen_identity(struct identity *ident) {
 	memcpy(ident->pubkey, ident->keys.x_pk.pk, 32);
 	memcpy(ident->pubkey+32, ident->keys.ed_pk.pk, 32);
 
-	if (get_hash(ident->full_sha, &ident->pubkey)) return -1;
+	if (get_hash(ident->full_sha, &ident->pubkey, 64)) return -1;
 
 	memcpy(ident->identity, ident->full_sha, 16);
 	
@@ -37,16 +37,53 @@ int gen_identity(struct identity *ident) {
 }
 
 int gen_destination(struct destination *dest) {
-	if (get_hash(dest->name_sha, dest->name)) return -1;
+	if (get_hash(dest->name_sha, dest->name, dest->n_len)) return -1;
 
 	uint8_t name_dentity[26]; //mixture of name and identity
 
 	memcpy(name_dentity, dest->name_sha, 10);
-	memcpy(name_dentity, dest->ident->identity, 16);
+	memcpy(name_dentity+10, dest->ident->identity, 16);
 
-	if (get_hash(dest->full_sha, name_dentity)) return -1;
+	if (get_hash(dest->full_sha, name_dentity, 26)) return -1;
 
 	memcpy(dest->destination_hash, dest->full_sha, 16);
+
+	return 0;
+}
+
+int gen_announce(struct destination *dest, struct message *msg) {
+//without RATCHET ANNOUNCE PACKET's data is always 64B (pubkey) +
+//10B (name_hash) + 10B (rand_hash) + 64B (signature) = 84 + 64 (148B)
+
+	msg->data = malloc(148);
+	memcpy(msg->data, dest->ident->pubkey, 64);
+	memcpy(msg->data+64, dest->name_sha, 10);
+
+	//gen random 
+	uint8_t rand[10]; //rand blob with time
+	if (getrandom(rand, 10, GRND_NONBLOCK) != 10) {
+		free(msg->data);
+		return -1;
+	}
+
+	uint64_t t = (uint64_t) time(NULL);
+	for (int x = 0;x < 5;x++)
+		rand[9-x] = (uint8_t)(t >> (x * 8));
+
+	memcpy(msg->data+74, rand, 10);
+
+	uint8_t data_to_sign[100];
+	memcpy(data_to_sign, dest->destination_hash, 16);
+	memcpy(data_to_sign+16, msg->data, 84);
+
+	struct lc_ed25519_sig sig;
+	if (lc_ed25519_sign(&sig, data_to_sign, 100, &dest->ident->keys.ed_sk, lc_seeded_rng)) return -1;
+
+	memcpy(msg->data+84, sig.sig, 64);
+	
+	msg->length = 148;
+	msg->flags = 0x01; //announce
+
 
 	return 0;
 }
