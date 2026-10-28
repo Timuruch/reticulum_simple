@@ -37,6 +37,8 @@ int gen_identity(struct identity *ident) {
 }
 
 int gen_destination(struct destination *dest) {
+	if (dest->name == NULL) return -1;
+
 	if (get_hash(dest->name_sha, dest->name, dest->n_len)) return -1;
 
 	uint8_t name_dentity[26]; //mixture of name and identity
@@ -86,4 +88,51 @@ int gen_announce(struct destination *dest, struct message *msg) {
 
 
 	return 0;
+}
+
+void key_calc (void* addr, uint8_t line[69], int len) {
+	uint8_t buffer;
+	uint8_t* key = (uint8_t *) addr;
+
+	for (int x = 0;x < len;x++) {
+		uint8_t c = line[4+x];
+		if (!((x+1) % 2)) {
+			buffer += ( c > '9') ? c - 'a' + 10 : c - '0';
+			key[(x-1)/2] = buffer;
+			//memcpy(key+((x-1)/2), buffer, 1);
+			buffer = 0;
+		}else {
+			//16 is the magical number
+			buffer = ( c > '9') ? c - 'a' + 10 : c - '0';
+			buffer *= 16;
+		}
+	}
+
+}
+
+int extract_txt_keypair(struct keypair *kp) {
+	FILE *ptr;
+	ptr = fopen(kp->file, "r");
+
+	if (ptr == NULL)
+		return -1;
+
+	//4 chars offset for readability
+
+	for (int x = 0;x < 4;x++) {	
+		char  line[132];
+		fgets(line, sizeof(line), ptr);
+
+		uint8_t key[64];
+		if (x == 3) key_calc((void *)&key, line, 128);
+		else key_calc((void *)&key, line, 64);
+
+		if (x == 0) memcpy(kp->x_pk.pk, key, 32);
+		if (x == 1) memcpy(kp->ed_pk.pk, key, 32);
+		if (x == 2) memcpy(kp->x_sk.sk, key, 32);
+		if (x == 3) memcpy(kp->ed_sk.sk, key, 64);
+	}
+
+	fclose(ptr);
+	return 0;	
 }

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <sys/random.h>
 #include <time.h>
+#include <stdlib.h>
 
 struct keypair {
 	struct lc_x25519_sk x_sk; //Encryption
@@ -9,6 +10,9 @@ struct keypair {
 
 	struct lc_ed25519_sk ed_sk; //Signing
 	struct lc_ed25519_pk ed_pk; //
+				    
+	char *file; //used only for extraction of the keys
+	size_t len; //used only for keys extraction
 };
 
 struct identity {
@@ -50,8 +54,10 @@ int gen_identity(struct identity *ident); //to generate an identity
 
 int gen_destination(struct destination *dest);
 
-//experimental
-
 int gen_announce(struct destination *dest, struct message *msg);
 
+//experimental
+
 int gen_packet(struct destination *dest, struct message *msg);
+
+int extract_txt_keypair(struct keypair *kp);

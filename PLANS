@@ -1,7 +1,5 @@
 PLANS TO MAKE WITH THIS:
 	= Make a packet creation function
-	= Support for configs (solely configs)
-		-to use predefined keypairs, identities
-	
+	= Makefile
 	= Support to connect to the internet nodes 
 	= Versatile socket lib

@@ -5,6 +5,7 @@
 const char* nickname = "ddsoxe";
 
 #define KEYS
+#define EXPORT_PATH "./keypairs" 
 #define MORE_INFO
 
 int main() {
@@ -14,11 +15,22 @@ int main() {
 	}
 
 	struct identity i;
-	
+#ifndef EXPORT_PATH
 	if (gen_xed_keypair(&i.keys)) {
 		perror("Failed to generate X25519 and Ed25519 Keypairs.");
 		return -1;
 	}
+#else
+	size_t len = strlen(EXPORT_PATH);
+	i.keys.file = malloc(1 * len);
+	memcpy(i.keys.file, EXPORT_PATH, len);
+	i.keys.len = len;
+	
+	if (extract_txt_keypair(&i.keys)) {
+		perror("Failed to extract keys from provided filepath.");
+		return -1;
+	}
+#endif
 
 #ifdef KEYS
 	printf("X25519 pub.:  ");
@@ -28,6 +40,15 @@ int main() {
 	printf("\nEd25519 pub.: ");
 	for (int x = 0;x < 32;x++)
 		printf("%02x", i.keys.ed_pk.pk[x]);
+
+	printf("\nX25519 priv.: ");
+	for (int x = 0;x < 32;x++)
+		printf("%02x", i.keys.x_sk.sk[x]);
+
+	printf("\nEd25519 prv.: ");
+	for (int x = 0;x < 64;x++)
+		printf("%02x", i.keys.ed_sk.sk[x]);
+
 #endif
 	if (gen_identity(&i)) {
 		perror("Failed to generate identity.");
@@ -49,9 +70,13 @@ int main() {
 #endif
 
 	struct destination ddsoxe_dest;
+	ddsoxe_dest.name = NULL;
+
+//#ifndef EXPORT_PATH
 	ddsoxe_dest.name = malloc(strlen(nickname));
 	memcpy(ddsoxe_dest.name, nickname, strlen(nickname));
 	ddsoxe_dest.n_len = strlen(nickname);
+//#endif
 	ddsoxe_dest.ident = &i;
 	
 	gen_destination(&ddsoxe_dest);
@@ -73,8 +98,9 @@ int main() {
 	printf("\n");
 #endif
 
-	
-
+	free(msg.data);	
+	free(i.keys.file);
+	free(ddsoxe_dest.name);
 	exit_lc();
 	return 0;
 }
