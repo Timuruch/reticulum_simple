@@ -6,7 +6,7 @@ const char* nickname = "ddsoxe";
 
 #define KEYS
 #define EXPORT_PATH "./keypairs" 
-#define MORE_INFO
+//#define MORE_INFO
 
 int main() {
 	if (init_lc()) {
@@ -97,6 +97,25 @@ int main() {
 
 	printf("\n");
 #endif
+
+	//prepping the shit...
+	struct packet pk;
+	memcpy(pk.destination_hash, ddsoxe_dest.destination_hash, 16); 
+	pk.msg = &msg;
+
+	if (gen_packet(&pk)) {
+		perror("Failed to generated packet.");
+
+		free(msg.data);
+		free(i.keys.file);
+		free(ddsoxe_dest.name);
+
+		return -1;
+	}	
+
+	for (int x = 0;x < pk.length;x++)
+		printf("%02x", pk.data[x]);
+	printf("\n");
 
 	free(msg.data);	
 	free(i.keys.file);

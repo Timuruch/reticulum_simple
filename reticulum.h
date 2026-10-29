@@ -40,8 +40,15 @@ struct message {
 	uint16_t length;
 
 	int flags; //just use packet type of reticulum network stack 
-	
-	
+};
+
+struct packet {
+	uint8_t destination_hash[16];
+
+	struct message *msg;
+
+	uint8_t *data;
+	uint16_t length;
 };
 
 int init_lc();
@@ -56,8 +63,6 @@ int gen_destination(struct destination *dest);
 
 int gen_announce(struct destination *dest, struct message *msg);
 
-//experimental
-
-int gen_packet(struct destination *dest, struct message *msg);
-
 int extract_txt_keypair(struct keypair *kp);
+
+int gen_packet(struct packet *pk);

@@ -120,7 +120,7 @@ int extract_txt_keypair(struct keypair *kp) {
 	//4 chars offset for readability
 
 	for (int x = 0;x < 4;x++) {	
-		char  line[132];
+		char  line[164];
 		fgets(line, sizeof(line), ptr);
 
 		uint8_t key[64];
@@ -135,4 +135,34 @@ int extract_txt_keypair(struct keypair *kp) {
 
 	fclose(ptr);
 	return 0;	
+}
+
+int gen_packet(struct packet *pk) {
+	//this engine supports only one dest addr 
+	//for now
+
+	uint8_t *header_buffer = malloc(19);
+	if (header_buffer == NULL) return -1;
+
+	if (pk->msg->flags == 0x01) { //announce
+		header_buffer[0] = 0x01;
+		header_buffer[1] = 0x0;
+		memcpy(header_buffer+2, pk->destination_hash, 16);
+		header_buffer[19] = 0x0;
+		
+		//copying the data to new buffer
+		pk->length = 19 + pk->msg->length;
+		pk->data = malloc(pk->length);
+
+		if (pk->data == NULL){
+			free(header_buffer);
+			return -1;
+		}
+
+		memcpy(pk->data, header_buffer, 19);
+		memcpy(pk->data+19, pk->msg->data, pk->msg->length);
+	}
+	
+	free(header_buffer);
+	return 0;
 }

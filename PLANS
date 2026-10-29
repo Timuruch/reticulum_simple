@@ -1,5 +1,7 @@
 PLANS TO MAKE WITH THIS:
-	= Make a packet creation function
 	= Makefile
-	= Support to connect to the internet nodes 
+	= Improve packet creation func
+	= Improve importability, as in make main.c shorter
+	= Support to connect to the internet nodes
+	= Change all of the errors to normal errnos 
 	= Versatile socket lib
