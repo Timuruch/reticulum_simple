@@ -66,3 +66,4 @@ int gen_announce(struct destination *dest, struct message *msg);
 int extract_txt_keypair(struct keypair *kp);
 
 int gen_packet(struct packet *pk);
+

@@ -1,12 +1,13 @@
 #include <stdio.h>
 #include "reticulum.h"
+#include "network.h"
 #include <string.h>
 
 const char* nickname = "ddsoxe";
+char* ip = "86.106.182.103";
 
 #define KEYS
 #define EXPORT_PATH "./keypairs" 
-//#define MORE_INFO
 
 int main() {
 	if (init_lc()) {
@@ -72,11 +73,9 @@ int main() {
 	struct destination ddsoxe_dest;
 	ddsoxe_dest.name = NULL;
 
-//#ifndef EXPORT_PATH
 	ddsoxe_dest.name = malloc(strlen(nickname));
 	memcpy(ddsoxe_dest.name, nickname, strlen(nickname));
 	ddsoxe_dest.n_len = strlen(nickname);
-//#endif
 	ddsoxe_dest.ident = &i;
 	
 	gen_destination(&ddsoxe_dest);
@@ -90,13 +89,6 @@ int main() {
 	struct message msg;
 
 	gen_announce(&ddsoxe_dest, &msg);
-
-#ifdef MORE_INFO
- 	for (int x = 0;x < msg.length;x++)
-		printf("%02x",msg.data[x]);	
-
-	printf("\n");
-#endif
 
 	//prepping the shit...
 	struct packet pk;
@@ -112,10 +104,34 @@ int main() {
 
 		return -1;
 	}	
-
+/*
 	for (int x = 0;x < pk.length;x++)
 		printf("%02x", pk.data[x]);
-	printf("\n");
+	printf("\n");*/
+
+//time to generate a socket conn here and send the stuff
+	
+	printf("\nSending stuff to the server!\n\nResponse:");
+
+	struct socket_str s;
+	s.port = 4242;
+	s.ip =  ip;
+
+	if (init(&s) == -1) printf("\nFailed to init socket\n");
+	if (sock_connect(&s) == -1) printf("Failed to connect\n");
+
+	if (sock_snd(&s, pk.data, pk.length) == -1) printf("Failed to send announce\n");
+
+	char buffer[256] = { 0 };
+	int recieved = sock_recv(&s, buffer, 256);
+	if (recieved == -1) printf("Failed to recieve\n");
+
+	if (sock_clse(&s) == -1) printf("Failed to close\n");
+
+	for (int x = 0;x < recieved;x++)
+		printf("%02x", (uint8_t)buffer[x]);
+
+	printf("\n\n");
 
 	free(msg.data);	
 	free(i.keys.file);
