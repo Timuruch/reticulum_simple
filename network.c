@@ -3,7 +3,7 @@
 int init(struct socket_str *s) {
 	s->sock = socket(AF_INET, SOCK_STREAM, 0);
 
-	if (s->sock == -1) return -1; //failed to open socket
+	if (s->sock == -1) return EBUSY; //failed to open socket
 	
 	s->addr.sin_family = AF_INET;
 	s->addr.sin_port = htons(s->port);
@@ -11,7 +11,7 @@ int init(struct socket_str *s) {
 }
 
 int sock_connect(struct socket_str *s) {
-	if (connect(s->sock, (struct sockaddr*)&s->addr, sizeof(s->addr))) return -1;
+	if (connect(s->sock, (struct sockaddr*)&s->addr, sizeof(s->addr))) return EAGAIN;
 }
 
 int sock_recv(struct socket_str *s, char* data, size_t datalen) {

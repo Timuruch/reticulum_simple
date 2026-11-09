@@ -3,6 +3,7 @@
 #include <sys/random.h>
 #include <time.h>
 #include <stdlib.h>
+#include <errno.h>
 
 struct keypair {
 	struct lc_x25519_sk x_sk; //Encryption

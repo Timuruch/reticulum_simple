@@ -7,6 +7,7 @@ const char* nickname = "ddsoxe";
 char* ip = "86.106.182.103";
 
 #define KEYS
+#define DEBUG_INFO
 #define EXPORT_PATH "./keypairs" 
 
 int main() {
@@ -51,12 +52,13 @@ int main() {
 		printf("%02x", i.keys.ed_sk.sk[x]);
 
 #endif
+
 	if (gen_identity(&i)) {
 		perror("Failed to generate identity.");
 		return -1;
 	}
 
-	printf("\nFull SHA-256: ");
+	printf("\n\nFull SHA-256: ");
 	for (int x = 0;x < 32;x++)
 		printf("%02x", i.full_sha[x]);
 
@@ -104,10 +106,11 @@ int main() {
 
 		return -1;
 	}	
-/*
+#ifdef DEBUG_INFO
 	for (int x = 0;x < pk.length;x++)
 		printf("%02x", pk.data[x]);
-	printf("\n");*/
+	printf("\n");
+#endif 
 
 //time to generate a socket conn here and send the stuff
 	
@@ -128,10 +131,11 @@ int main() {
 
 	if (sock_clse(&s) == -1) printf("Failed to close\n");
 
+#ifdef DEBUG_INFO
 	for (int x = 0;x < recieved;x++)
 		printf("%02x", (uint8_t)buffer[x]);
-
 	printf("\n\n");
+#endif
 
 	free(msg.data);	
 	free(i.keys.file);

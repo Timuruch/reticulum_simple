@@ -3,7 +3,7 @@
 #include <sys/types.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
-
+#include <errno.h>
 
 struct socket_str {
 	int sock;
