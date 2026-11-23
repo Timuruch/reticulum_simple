@@ -3,5 +3,8 @@ PLANS TO MAKE WITH THIS:
 	= Improve packet creation func
 	= Improve importability, as in make main.c shorter
 	= Support to connect to the internet nodes
-	= Change all of the errors to normal errnos 
-	= Versatile socket lib
+	= Create a main cycle
+	= Create a package analysing func
+	= Make a terminal like structure (continuous loop)
+	= Improve the current HDLC delimiter thingy(7e-> 7e5d 7d->7d5d)
+	= Since one tcp header can have more than ..., account for mulitple headers in one tcp recieve

@@ -168,3 +168,87 @@ int gen_packet(struct packet *pk) {
 	return 0;
 }
 
+int check_plain_data(struct ret_packet *p) {
+	uint8_t rpath_addr[16] = {
+		0x6b, 0x9f, 0x66, 0x01,
+		0x4d, 0x98, 0x53, 0xfa,
+		0xab, 0x22, 0x0f, 0xba,
+		0x47, 0xd0, 0x27, 0x61
+	};
+
+	for (int x = 0;x < 16;x++) {
+		if (rpath_addr[x] != p->first_addr[x]) return 5;
+	}
+
+	//prove whether i have a table for requested addr
+	
+	memcpy(p->req_dest_hash, p->data_raw, 16);
+	memcpy(p->hub_id, p->data_raw+16, 16);
+	memcpy(p->req_tag, p->data_raw+32, 16);
+
+	return PATH_REQUEST;
+}
+
+int check_announce(struct ret_packet *p) {
+//64 pubkey, 10 name_sha, 5 rand blob, 5 time
+	
+	//uint8_t data_to_prove[100
+	memcpy(p->pubkey, p->data_raw, 64);
+	memcpy(p->name_sha, p->data_raw+64, 10);
+	p->signature_pass = 0x1;
+
+
+	return ANNOUNCE;
+}
+
+int analyse_ret_packet(uint8_t b[502], ssize_t l, struct ret_packet *p) {
+	//need to account for deliimiters 0x7e start and end
+	uint8_t buffer[500];
+	ssize_t len = l - 2;
+
+	memcpy(buffer, b+1, len);	
+
+	p->header = buffer[0];
+	p->hops = buffer[1];
+
+	p->ifac = (p->header >> 7) & 1; //check for IFAC
+	p->h_type = (p->header >> 6) & 1; //check for header_types
+	p->c_flag = (p->header >> 5) & 1; //check for context_flag
+	p->prop_type = (p->header >> 4) & 1; //check for propagation_flag
+	p->dest_type = (p->header >> 2) & 0x3;
+	p->pack_type = (p->header >> 0) & 0x3;
+
+	//read out the destination, proof whether it is urs, if not forget bout it
+	memcpy(p->first_addr, buffer+2, 16);
+	if (p->h_type == HEADER_2) memcpy(p->second_addr, buffer+18, 16);  
+
+	//for now second addr is not used, so good luck
+
+	p->context = (p->h_type == HEADER_1) ? buffer[18] : buffer[34];
+
+	//analysing of data... ig
+	p->data_len = (p->h_type == HEADER_1) ? len - 19: len - 35;
+	p->data_raw = malloc(p->data_len);
+
+	if (p->data_raw == NULL) return ENOMEM;
+
+	if (p->h_type == HEADER_1) memcpy(p->data_raw, buffer+19, p->data_len);
+	else memcpy(p->data_raw, buffer+35, p->data_len);
+
+	if (p->dest_type == DEST_SINGLE) {
+		if(p->pack_type == PACKET_ANNOUNCE) {
+			p->data_type = check_announce(p);
+		} 
+	} else if (p->dest_type == DEST_GROUP) {
+		return 0;
+	} else if (p->dest_type == DEST_PLAIN) {
+		if (p->pack_type == PACKET_DATA) {
+			p->data_type = check_plain_data(p);
+		}
+		return 0;
+	} else if (p->dest_type == DEST_LINK) {
+		return 0;
+	}
+
+	return 0;
+}

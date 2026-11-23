@@ -19,7 +19,7 @@ int init(struct socket_str *s);
 
 int sock_connect(struct socket_str *s);
 
-int sock_recv(struct socket_str *s, char* data, size_t datalen);
+int sock_recv(struct socket_str *s, uint8_t* data, size_t datalen);
 
 int sock_snd(struct socket_str *s, char* data, size_t datalen);
 

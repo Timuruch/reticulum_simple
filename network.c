@@ -14,7 +14,7 @@ int sock_connect(struct socket_str *s) {
 	if (connect(s->sock, (struct sockaddr*)&s->addr, sizeof(s->addr))) return EAGAIN;
 }
 
-int sock_recv(struct socket_str *s, char* data, size_t datalen) {
+int sock_recv(struct socket_str *s, uint8_t* data, size_t datalen) {
 	ssize_t recived = recv(s->sock, (void*)data, datalen, 0);
 	return recived;
 }
@@ -26,4 +26,5 @@ int sock_snd(struct socket_str *s, char* data, size_t datalen) {
 
 int sock_clse(struct socket_str *s) {
 	close(s->sock);
+	s->sock = -1;
 }
